@@ -39,7 +39,7 @@ static rx_arg_t g_rx_arg[MG_CHANNEL_MAX];
 /*
  * 组一帧上报 JSON。
  *
- * 与课程项目的区别：
+ * 三条约束：
  *   1. 每次上报都新建对象、用完立即释放，不用 static 累积
  *   2. 带上 sid（会话号），出问题时能顺着日志找回是哪次请求
  *   3. 异常响应单独标记，不和正常数据混在一起
@@ -247,7 +247,7 @@ static void handle_frame(mg_gw_t *gw, const mg_frame_t *f)
         return;
     }
 
-    /* 先匹配会话：匹配上说明这是我们要的响应；匹配不上也要上报（主动上报型节点） */
+    /* 先匹配会话：匹配上说明是本次请求的响应；匹配不上按主动上报处理 */
     sid = mg_sess_on_response(&gw->sess, f->data[0], f->data[1] & 0x7F, value, exc);
 
     report(gw, f, sid, value, exc);
@@ -672,8 +672,7 @@ void mg_gw_print_stats(mg_gw_t *gw)
 
     /*
      * 栈水位：单位是「字」（word），不是字节。
-     * 这个数字是给 MCU 调栈大小的依据 —— 原课程项目里完全没有，
-     * 上线后栈溢出只会表现为随机死机，查不出来。
+     * 这个数字是给 MCU 调栈大小的依据。不测它，栈溢出只表现为随机死机。
      */
     for (uint8_t i = 0; i < gw->ch_count; i++)
         if (gw->rx_task[i] != 0)
