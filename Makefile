@@ -10,7 +10,9 @@ CC      ?= gcc
 # 显式给一个默认值，需要时用 make PYTHON=... 覆盖
 PYTHON  ?= /usr/bin/python3
 CFLAGS  ?= -std=gnu99 -Wall -Wextra -O1 -g
-CFLAGS  += -I. \
+
+# 头文件路径单独一个变量：命令行覆盖 CFLAGS 时（严格重编译、sanitizer）不会丢
+INC     := -I. \
            -Isrc/util -Isrc/channel -Isrc/protocol -Isrc/app \
            -Ithirdparty/freertos/include -Ithirdparty/freertos/port -Ithirdparty/freertos \
            -Ithirdparty/cJSON -Ithirdparty/log
@@ -56,15 +58,15 @@ CORE   := src/util/mg_crc16.c \
 
 ALL_SRC := $(CORE) $(KERNEL)
 
-.PHONY: all test clean
+.PHONY: all test sanitize clean
 
 all: gw-demo gw-mqtt
 
 gw-demo: examples/gw_demo.c $(ALL_SRC)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $^ -o $@ $(LDLIBS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(INC) $^ -o $@ $(LDLIBS)
 
 gw-mqtt: examples/gw_mqtt.c $(ALL_SRC)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $^ -o $@ $(LDLIBS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(INC) $^ -o $@ $(LDLIBS)
 
 # ---- 单元测试 ----
 #
@@ -72,26 +74,26 @@ gw-mqtt: examples/gw_mqtt.c $(ALL_SRC)
 # 所以单独编，跑得快、依赖少。涉及任务的才连内核。
 
 test/mg_session_test: test/mg_session_test.c src/protocol/mg_session.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $^ -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(INC) $^ -o $@
 
 test/mg_modbus_test: test/mg_modbus_test.c src/protocol/mg_modbus.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $^ -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(INC) $^ -o $@
 
 test/mg_channel_test: test/mg_channel_test.c src/channel/mg_channel.c src/channel/mg_chan_loopback.c thirdparty/log/log.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $^ -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(INC) $^ -o $@
 
 test/mg_flow_test: test/mg_flow_test.c $(ALL_SRC)
-	$(CC) $(CPPFLAGS) $(CFLAGS) $^ -o $@ $(LDLIBS)
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(INC) $^ -o $@ $(LDLIBS)
 
 # outbox 是纯逻辑 + 文件后端，不依赖 FreeRTOS，单独编
 test/mg_outbox_test: test/mg_outbox_test.c src/app/mg_outbox.c src/app/mg_outbox_file.c \
                      src/util/mg_crc16.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $^ -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(INC) $^ -o $@
 
 # 参数区：纯逻辑 + 文件后端
 test/mg_param_test: test/mg_param_test.c src/app/mg_param.c src/app/mg_param_file.c \
                     src/app/mg_outbox_file.c src/util/mg_crc16.c
-	$(CC) $(CPPFLAGS) $(CFLAGS) $^ -o $@
+	$(CC) $(CPPFLAGS) $(CFLAGS) $(INC) $^ -o $@
 
 TESTS := test/mg_session_test test/mg_modbus_test test/mg_channel_test test/mg_flow_test \
          test/mg_outbox_test test/mg_param_test
@@ -122,6 +124,11 @@ broker:
 
 test: $(TESTS)
 	@for t in $(TESTS); do echo "=== $$t ==="; ./$$t || exit 1; done
+
+# AddressSanitizer + UBSan 构建并运行单测
+sanitize:
+	$(MAKE) clean
+	$(MAKE) CFLAGS="-std=gnu99 -Wall -Wextra -g -fsanitize=address,undefined -fno-omit-frame-pointer" test
 
 clean:
 	$(RM) gw-demo gw-mqtt $(TESTS)

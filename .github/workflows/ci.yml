@@ -34,13 +34,13 @@ jobs:
       - name: Unit tests
         run: make test
 
+      - name: Sanitizer build (ASan + UBSan)
+        run: make sanitize
+
       - name: Strict rebuild (-Werror)
         run: |
           make clean
-          make CFLAGS="-std=gnu99 -Wall -Wextra -Werror -O1 -I. \
-            -Isrc/util -Isrc/channel -Isrc/protocol -Isrc/app \
-            -Ithirdparty/freertos/include -Ithirdparty/freertos/port \
-            -Ithirdparty/freertos -Ithirdparty/cJSON -Ithirdparty/log"
+          make CFLAGS="-std=gnu99 -Wall -Wextra -Werror -O1"
 
       - name: Smoke run (loopback, no hardware)
         run: |
