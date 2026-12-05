@@ -212,7 +212,6 @@ static void test_torn_before_commit(void)
     ram.writes = 0;
     ram.cut_after = 3; /* put 一共写 4 次：失效、头、载荷、状态 */
     check(mg_outbox_put(&ob, (const uint8_t *)"half", 4) == -1, "put fails when power dies");
-    ram.cut_after = 0;
 
     /* 重新上电 */
     check(mg_outbox_init(&ob, &io, 4) == 0, "reinit succeeds");

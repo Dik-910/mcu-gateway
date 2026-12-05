@@ -155,6 +155,7 @@ CANopen 与 J1939，需要互操作性时应改用其中之一。
 make            # 编译 gw-demo（无硬件演示）与 gw-mqtt（MQTT 联调）
 make test       # 运行全部单元测试
 make sanitize   # ASan + UBSan 构建并运行单元测试
+make lint       # cppcheck 静态分析
 ./gw-demo       # 回环通道 + 模拟从机，不需要任何外部依赖
 
 # MQTT 联调需要 broker 在 1883 监听

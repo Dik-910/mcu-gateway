@@ -58,7 +58,7 @@ CORE   := src/util/mg_crc16.c \
 
 ALL_SRC := $(CORE) $(KERNEL)
 
-.PHONY: all test sanitize clean
+.PHONY: all test sanitize lint clean
 
 all: gw-demo gw-mqtt
 
@@ -129,6 +129,24 @@ test: $(TESTS)
 sanitize:
 	$(MAKE) clean
 	$(MAKE) CFLAGS="-std=gnu99 -Wall -Wextra -g -fsanitize=address,undefined -fno-omit-frame-pointer" test
+
+# ---- 静态分析 ----
+#
+# 只保留能指向真实缺陷的类别。const 指针、变量作用域这类建议对嵌入式代码
+# 噪音太大，统一抑制；越界、未初始化、恒假条件、结构体阴影这类保留。
+#
+# 必须把 CPPFLAGS / DEFS 一起传进去：功能开关是宏，遗漏宏会让 cppcheck
+# 同时看到 #ifdef 的两个分支，报出一批「条件恒真 / 恒假」。
+CPPCHECK ?= cppcheck
+LINT_FLAGS := --enable=warning,performance,portability,style --std=c99 \
+              --inline-suppr --error-exitcode=1 -q \
+              --suppress=missingIncludeSystem --suppress=unusedFunction \
+              --suppress=constParameterPointer --suppress=constVariablePointer \
+              --suppress=constParameterCallback --suppress=constVariable \
+              --suppress=variableScope
+
+lint:
+	$(CPPCHECK) $(LINT_FLAGS) $(CPPFLAGS) $(DEFS) $(INC) src/ test/
 
 clean:
 	$(RM) gw-demo gw-mqtt $(TESTS)

@@ -271,7 +271,6 @@ static void test_torn_save(void)
     ram.writes = 0;
     ram.cut_after = 2; /* 负载 + 让页头失效之后断电，magic 没写上 */
     check(mg_param_save(&p, &io) != 0, "save reports failure when power dies");
-    ram.cut_after = 0;
 
     check(mg_param_load(&out, &io, 0, 0) == 0, "load still succeeds after a torn save");
     check(out.poll_interval_ms == 120, "the old value survives a torn save");

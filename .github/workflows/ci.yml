@@ -37,6 +37,13 @@ jobs:
       - name: Sanitizer build (ASan + UBSan)
         run: make sanitize
 
+      - name: Static analysis (cppcheck)
+        run: |
+          python3 -m pip install --quiet cppcheck
+          export PATH="$HOME/.local/bin:$PATH"
+          cppcheck --version
+          make lint
+
       - name: Strict rebuild (-Werror)
         run: |
           make clean
